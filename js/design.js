@@ -63,7 +63,7 @@ export function tkDam(kq, k, f, vl) {
     for (const v of vs) { const g = v[0] ? [[2, d1], v] : [[2, d1]], x = xepLop(bung(g), b, c, 10, tren), u = uon(M, b, h, x.a, vl, bf0, hf0); if (x.lop.length > 2 || x.As < u.Asyc) continue; const r = { g, ...x, tt: u, kn: khaNangUon(x.As, b, h, x.a, vl, bf0, hf0) }; if (r.kn.M < M) continue; if (!best || r.As < best.As - 1) best = r; } return best; };
   const nhom = (ds, tren) => { let best = null; for (const d1 of DKD) { const r = ds.map(([M, bf0, hf0]) => thu(M, d1, bf0, hf0, tren)); if (r.some(x => !x)) continue; const cp = r.reduce((s, x) => s + x.As, 0) + 3 * fA(d1) * 0.5; if (!best || cp < best.cp) best = { cp, r, d1 }; } return best; };
   const loi = [], nT = nhom([[goi.A.M], [B.M], [goi.C.M]], true), nD = nhom([[nh.AB.M, bf, hf], [nh.BC.M, bf, hf]], false);
-  if (!nT || !nD) loi.push({ s: 'DN', kieu: 'uon', mo: `Dầm khung sàn ${f}: tiết diện ${b}×${h} không đủ chịu uốn` });
+  if (!nT || !nD) loi.push({ s: 'DN', kieu: 'uon', mo: `Dầm khung sàn ${f === inp.tang ? "mái" : "tầng " + (f + 1)}: tiết diện ${b}×${h} không đủ chịu uốn` });
   const o = { f, b, h, bf, S, hf, dy, mep, goi: { ...goi, B }, nh, loi, ok: !loi.length };
   if (!o.ok) return o;
   o.tren = { A: nT.r[0], B: nT.r[1], C: nT.r[2] }; o.duoi = { AB: nD.r[0], BC: nD.r[1] }; o.d1 = nT.d1;
@@ -76,7 +76,7 @@ export function tkDam(kq, k, f, vl) {
     const gm = [300, 250, 200, 150].map(s => khaNangCat(g.dd, s, b, h0, vl)).filter(k2 => k2.s <= Math.min(0.5 * h0, 300) && k2.s >= g.s); let giua = gm.find(k2 => k2.Q >= lonHon(a1));
     if (!giua) giua = gm.length ? gm[gm.length - 1] : g; while (lonHon(a1) > giua.Q && a1 < Ln / 2) a1 += 50; if (a1 > Ln * 0.42) { giua = g; } Qg = lonHon(a1);
     o.cat[n] = { Q, Qnc, goi: g, giua, Qg, a1, Ln, h0 };
-    if (Q > Qnc || !g.ok) loi.push({ s: 'DN', kieu: 'cat', mo: `Dầm khung sàn ${f}: không đủ chịu cắt` }); }
+    if (Q > Qnc || !g.ok) loi.push({ s: 'DN', kieu: 'cat', mo: `Dầm khung sàn ${f === inp.tang ? "mái" : "tầng " + (f + 1)}: không đủ chịu cắt` }); }
   const cat = (y0, dau, tr) => { let xa = 0; for (const p of dy) if (tr.includes(p.t)) { const d = (p.y - y0) * dau; if (d > 0 && d < inp.L2 / 2 && -p.Mmin > kn1) xa = Math.max(xa, d * 1000); }
     const c2 = o.cat[tr === AB ? 'AB' : 'BC'], w = Math.max(c2.Q * 1e3 / (2 * c2.goi.qsw) + 5 * o.d1, 20 * o.d1); return { xa, w, c2, L: Math.min(tron(Math.max(xa + (xa ? w : 0), c2.Ln / 4), 50), c2.Ln / 2) }; };
   o.catThep = { A: cat(mep.A, 1, AB), Bt: cat(mep.Bt, -1, AB), Bp: cat(mep.Bp, 1, BC), C: cat(mep.C, -1, BC) };
