@@ -1,0 +1,2 @@
+import fs from 'fs';import {MACDINH} from '../js/data.js';import {phanTich} from '../js/engine.js';
+const k=phanTich(MACDINH,MACDINH.sec);fs.writeFileSync(new URL('./mohinh.json', import.meta.url),JSON.stringify({nodes:k.sd.nodes,sec:k.sec,mem:k.sd.mem.map((m,i)=>({a:m.a,b:m.b,s:m.s,t:m.t,tag:m.tag,f:m.f,len:m.len,p:m.p?[...m.p.TT]:null,rTT:k.R.TT.r[i],rGY:k.R.GY.r[i],rGX:k.R.GX.r[i]})),gio:{X:k.gio.X.map(o=>o.F),Y:k.gio.Y.map(o=>o.F)}}));

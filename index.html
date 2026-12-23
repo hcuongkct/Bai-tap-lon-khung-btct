@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tính khung bê tông cốt thép</title>
+<meta name="description" content="Nhập nhịp, chiều cao, số tầng để có tải trọng, nội lực khung không gian, cốt thép, bản vẽ và thuyết minh theo TCVN.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23eef2f1'/%3E%3Cpath d='M6 28V5h20v23M16 5v23M6 16h20' fill='none' stroke='%231c2a33' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="ten">
+  <h1>Tính khung bê tông cốt thép</h1>
+  <dl id="tomtat" aria-live="polite"></dl>
+</header>
+<div class="khung">
+  <form id="phieu" autocomplete="off" aria-label="Số liệu thiết kế"></form>
+  <main>
+    <nav id="tab" role="tablist" aria-label="Kết quả"></nav>
+    <p id="loi" role="alert" hidden></p>
+    <div id="noi" tabindex="-1"><p class="cho">Đang tính…</p></div>
+  </main>
+</div>
+<noscript>Trang này cần JavaScript để tính toán.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

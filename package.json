@@ -1,0 +1,1 @@
+{ "name": "bai-tap-lon-khung-btct", "private": true, "type": "module", "scripts": { "test": "node tests/kiemtra.js" } }
