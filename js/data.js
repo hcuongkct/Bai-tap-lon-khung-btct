@@ -37,7 +37,7 @@ export const MACDINH = {
   pPhong: 2.0, pHl: 3.0, pMai: 0.3, gp: 1.3,
   lopSan: [['Gạch ceramic', 10, 20, 1.2], ['Vữa lót', 25, 18, 1.3], ['Vữa trát trần', 15, 18, 1.3], ['Trần thạch cao và đường ống', 0, 0.3, 1.2]],
   lopMai: [['Gạch lá nem', 10, 18, 1.2], ['Vữa chống thấm', 10, 18, 1.3], ['Vữa tạo dốc, lót', 30, 18, 1.3], ['Vữa trát trần', 15, 18, 1.3]],
-  tuong: 220, cua: 0.85, tuongHl: true, kd: 1.0, mu: 0.7, cd: 25, cc: 30, mumin: 1.0, cong: true, noi: 1.2,
+  tuong: 220, cua: 0.85, tuongHl: true, kd: 1.0, kx: 0.1, mu: 0.7, cd: 25, cc: 30, mumin: 1.0, cong: true, noi: 1.2,
 };
 export const DK = [16, 18, 20, 22, 25, 28];
 export const fA = d => Math.PI * d * d / 4;

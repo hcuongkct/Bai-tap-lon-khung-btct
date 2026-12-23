@@ -45,3 +45,9 @@ figure{margin:12px 0 18px;min-width:0}figure svg{width:100%;height:auto;display:
 @media print{@page{size:A4;margin:18mm 16mm 18mm 24mm}body{background:#fff;font-size:12pt}.ten,#phieu,#tab,.thanh,#loi{display:none!important}.khung{display:block}main{padding:0}.tm{border:0;padding:0;max-width:none;font-size:12pt}.tm p{max-width:none}figure,tr{break-inside:avoid}h3,h4,h5,caption{break-after:avoid}.cuon,.katex-display{overflow:visible}.doi{grid-template-columns:1fr 1fr}table{font-size:9.5pt}th,td{padding:3px 5px}#c1{break-before:auto}}
 #ct{scroll-margin-top:64px;margin:20px 0}.tm>h4:first-child{margin-top:0}
 .tm>section>figure:not(.nho):not(.rong) svg,#noi>figure:not(.rong) svg{max-width:560px}
+.chonduoc tbody tr{cursor:pointer}.chonduoc tbody tr:hover{background:var(--ke2)}.chonduoc tr.dang{background:#f6e6bf}.chonduoc td button{border:0;background:none;padding:0;color:var(--tai);font-weight:600}
+#bangnl .cuon{max-height:560px;overflow:auto}#bangnl thead th{position:sticky;top:0}#ctt:not(:empty){margin:0 0 18px}#ctt h4{margin-top:0}#ctt svg{display:block;width:100%;max-width:1100px}
+.to-ve{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--muc);background:var(--to);margin-bottom:14px}.to-ve button{border:0;border-right:1px solid var(--ke);text-align:left;font-size:15px;line-height:1.25;padding:8px 10px}.to-ve b{display:block;font-weight:600}.to-ve button[aria-pressed=true]{background:var(--muc);color:#fff}
+.thanh input[type=range]{accent-color:var(--muc);width:110px}.giay{cursor:grab}
+.to-ve{grid-template-columns:repeat(4,1fr)}.to-ve button{border-bottom:1px solid var(--ke)}#c3d{scroll-margin-top:60px}
+@media (max-width:700px){.to-ve{grid-template-columns:repeat(2,1fr)}}

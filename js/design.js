@@ -1,6 +1,7 @@
 // Thiết kế cốt thép dầm, cột theo TCVN 5574:2018 (N, mm)
 import { BETONG, THEP, THEPDAI, ES, DK, fA } from './data.js';
-import { dayDam, nlCotTH, phanTich } from './engine.js';
+import { dayDam, nlCotTH, phanTich, nl6, ghep, TRH } from './engine.js';
+import { tkTuyenAll } from './tuyen.js';
 
 export function vatLieu(inp) {
   const b = BETONG[inp.bt], s = THEP[inp.thep], esel = s.Rs / ES, xiR = 0.8 / (1 + esel / 0.0035);
@@ -27,7 +28,7 @@ function xepLop(ds, b, c, dd, tren) { const w = b - 2 * (c + dd), lop = [[]]; co
   let y = c + dd, S = 0, A = 0; for (const L of lop) { const dm = Math.max(...L); for (const d of L) { S += fA(d) * (y + d / 2); A += fA(d); } y += dm + Math.max(25, dm); }
   return { lop, a: S / A, As: A }; }
 const DKD = [16, 18, 20, 22, 25];
-const gop = g => { const o = []; for (const [n, d] of g) if (n) { const e = o.find(x => x[1] === d); if (e) e[0] += n; else o.push([n, d]); } return o; };
+export const gop = g => { const o = []; for (const [n, d] of g) if (n) { const e = o.find(x => x[1] === d); if (e) e[0] += n; else o.push([n, d]); } return o; };
 export const ten = g => gop(g).map(([n, d]) => `${n}Ø${d}`).join(' + ');
 const dt = g => g.reduce((s, [n, d]) => s + n * fA(d), 0);
 const bung = g => g.flatMap(([n, d]) => Array(n).fill(d));
@@ -48,6 +49,18 @@ function chonDai(Q, b, h0, h, vl, dau) { // chọn Ø8 hoặc Ø10 và bước
 }
 export function neo(d, vl, a = 1) { return Math.max(tron(a * vl.Rs * d / (4 * 2.5 * vl.Rbt), 10), 15 * d, 200); }
 
+// Chọn thép dọc: 2Ød1 chạy suốt + thanh tăng cường tại từng tiết diện; lấy phương án ít thép nhất
+export function boChon(b, h, c, vl) {
+  const thu = (M, d1, bf0, hf0, tren) => { let best = null; const vs = [[0, 0]]; for (const d of DKD) if (d <= d1 && d >= d1 - 5) for (let n = 1; n <= 4; n++) vs.push([n, d]);
+    for (const v of vs) { const g = v[0] ? [[2, d1], v] : [[2, d1]], x = xepLop(bung(g), b, c, 10, tren), u = uon(M, b, h, x.a, vl, bf0, hf0); if (x.lop.length > 2 || x.As < u.Asyc) continue; const r = { g, ...x, tt: u, kn: khaNangUon(x.As, b, h, x.a, vl, bf0, hf0) }; if (r.kn.M < M) continue; if (!best || r.As < best.As - 1) best = r; } return best; };
+  const nhom = (ds, tren) => { let best = null; for (const d1 of DKD) { const r = ds.map(([M, bf0, hf0]) => thu(M, d1, bf0, hf0, tren)); if (r.some(x => !x)) continue; const cp = r.reduce((s, x) => s + x.As, 0) + ds.length * fA(d1) * 0.5; if (!best || cp < best.cp) best = { cp, r, d1 }; } return best; };
+  return { thu, nhom };
+}
+export function chonDaiNhip(Q, lonHon, Ln, b, h, h0, vl) { // đai gần gối, đai giữa nhịp và chiều dài đoạn gần gối
+  const g = chonDai(Q, b, h0, h, vl, true); let a1 = tron(Ln / 4, 50); const gm = [300, 250, 200, 150].map(s => khaNangCat(g.dd, s, b, h0, vl)).filter(k => k.s <= Math.min(0.5 * h0, 300) && k.s >= g.s); let giua = gm.find(k => k.Q >= lonHon(a1));
+  if (!giua) giua = gm.length ? gm[gm.length - 1] : g; while (lonHon(a1) > giua.Q && a1 < Ln / 2) a1 += 50; if (a1 > Ln * 0.42) giua = g;
+  return { Q, Qnc: 0.3 * vl.Rb * b * h0 / 1e3, goi: g, giua, Qg: lonHon(a1), a1, Ln, h0 }; }
+
 // ---------- DẦM KHUNG ----------
 export function tkDam(kq, k, f, vl) {
   const { inp, sec, sd } = kq, [b, h] = sec.DN, c = inp.cd, dy = dayDam(kq, k, f), hA = sec.CA[1], hB = sec.CB[1], hf = inp.hs;
@@ -58,13 +71,11 @@ export function tkDam(kq, k, f, vl) {
   const goi = { A: gia(mep.A, AB), Bt: gia(mep.Bt, AB), Bp: gia(mep.Bp, BC), C: gia(mep.C, BC) };
   const nhip = tr => { const [y0, y1] = tr === AB ? [mep.A, mep.Bt] : [mep.Bp, mep.C]; let m = { M: 0 }; for (const o of dy) if (tr.includes(o.t) && o.y >= y0 && o.y <= y1 && o.Mmax > m.M) m = { M: o.Mmax, y: o.y, th: kq.toHop[o.th[1]] }; return m; };
   const nh = { AB: nhip(AB), BC: nhip(BC) }, B = goi.Bt.M > goi.Bp.M ? goi.Bt : goi.Bp;
-  // chọn thép trên: 2Ød1 chạy suốt + thanh tăng cường tại từng gối; chọn phương án ít thép nhất
-  const thu = (M, d1, bf0, hf0, tren) => { let best = null; const vs = [[0, 0]]; for (const d of DKD) if (d <= d1 && d >= d1 - 5) for (let n = 1; n <= 4; n++) vs.push([n, d]);
-    for (const v of vs) { const g = v[0] ? [[2, d1], v] : [[2, d1]], x = xepLop(bung(g), b, c, 10, tren), u = uon(M, b, h, x.a, vl, bf0, hf0); if (x.lop.length > 2 || x.As < u.Asyc) continue; const r = { g, ...x, tt: u, kn: khaNangUon(x.As, b, h, x.a, vl, bf0, hf0) }; if (r.kn.M < M) continue; if (!best || r.As < best.As - 1) best = r; } return best; };
-  const nhom = (ds, tren) => { let best = null; for (const d1 of DKD) { const r = ds.map(([M, bf0, hf0]) => thu(M, d1, bf0, hf0, tren)); if (r.some(x => !x)) continue; const cp = r.reduce((s, x) => s + x.As, 0) + 3 * fA(d1) * 0.5; if (!best || cp < best.cp) best = { cp, r, d1 }; } return best; };
+  const { nhom } = boChon(b, h, c, vl);
   const loi = [], nT = nhom([[goi.A.M], [B.M], [goi.C.M]], true), nD = nhom([[nh.AB.M, bf, hf], [nh.BC.M, bf, hf]], false);
   if (!nT || !nD) loi.push({ s: 'DN', kieu: 'uon', mo: `Dầm khung sàn ${f === inp.tang ? "mái" : "tầng " + (f + 1)}: tiết diện ${b}×${h} không đủ chịu uốn` });
-  const o = { f, b, h, bf, S, hf, dy, mep, goi: { ...goi, B }, nh, loi, ok: !loi.length };
+  let Tm = 0; for (const t of ['AB', 'BH', 'HC']) { const i = sd.id(t + k, f), e = {}; for (const r of TRH) e[r] = nl6(kq, i, r, 0)[5]; for (const q of kq.toHop) Tm = Math.max(Tm, Math.abs(ghep(q.hs, r => e[r]))); } const Tgh = 0.1 * vl.Rb * b * b * h / 1e6; if (Tm > Tgh) loi.push({ s: 'DN', kieu: 'xoan', mo: `Dầm khung sàn ${f === inp.tang ? 'mái' : 'tầng ' + (f + 1)}: mô men xoắn vượt 0,1·Rb·b²·h` });
+  const o = { f, b, h, bf, S, hf, dy, mep, Tm, Tgh, goi: { ...goi, B }, nh, loi, ok: !loi.length };
   if (!o.ok) return o;
   o.tren = { A: nT.r[0], B: nT.r[1], C: nT.r[2] }; o.duoi = { AB: nD.r[0], BC: nD.r[1] }; o.d1 = nT.d1;
   const h0 = Math.min(o.tren.A.kn.h0, o.tren.B.kn.h0, o.tren.C.kn.h0);
@@ -72,10 +83,8 @@ export function tkDam(kq, k, f, vl) {
   const kn1 = khaNangUon(2 * fA(o.d1), b, h, c + 10 + o.d1 / 2, vl).M; o.kn1 = kn1;
   const qcat = tr => { let q = 0; const [y0, y1] = tr === AB ? [mep.A, mep.Bt] : [mep.Bp, mep.C]; for (const p of dy) if (tr.includes(p.t) && p.y >= y0 - 1e-6 && p.y <= y1 + 1e-6) q = Math.max(q, Math.abs(p.Qmin), Math.abs(p.Qmax)); for (const y of [y0, y1]) q = Math.max(q, Math.abs(tai(y, 'Qmin', tr)[0]), Math.abs(tai(y, 'Qmax', tr)[0])); return q; };
   o.cat = {}; for (const [n, tr] of [['AB', AB], ['BC', BC]]) { const [y0, y1] = tr === AB ? [mep.A, mep.Bt] : [mep.Bp, mep.C], Ln = (y1 - y0) * 1000, Q = qcat(tr), Qnc = 0.3 * vl.Rb * b * h0 / 1e3;
-    const g = chonDai(Q, b, h0, h, vl, true); let a1 = tron(Ln / 4, 50), Qg = 0; const lonHon = d => { let q = 0; for (const p of dy) if (tr.includes(p.t) && p.y * 1000 > y0 * 1000 + d - 1 && p.y * 1000 < y1 * 1000 - d + 1) q = Math.max(q, Math.abs(p.Qmin), Math.abs(p.Qmax)); return q; };
-    const gm = [300, 250, 200, 150].map(s => khaNangCat(g.dd, s, b, h0, vl)).filter(k2 => k2.s <= Math.min(0.5 * h0, 300) && k2.s >= g.s); let giua = gm.find(k2 => k2.Q >= lonHon(a1));
-    if (!giua) giua = gm.length ? gm[gm.length - 1] : g; while (lonHon(a1) > giua.Q && a1 < Ln / 2) a1 += 50; if (a1 > Ln * 0.42) { giua = g; } Qg = lonHon(a1);
-    o.cat[n] = { Q, Qnc, goi: g, giua, Qg, a1, Ln, h0 };
+    const lonHon = d => { let q = 0; for (const p of dy) if (tr.includes(p.t) && p.y * 1000 > y0 * 1000 + d - 1 && p.y * 1000 < y1 * 1000 - d + 1) q = Math.max(q, Math.abs(p.Qmin), Math.abs(p.Qmax)); return q; };
+    o.cat[n] = chonDaiNhip(Q, lonHon, Ln, b, h, h0, vl); const g = o.cat[n].goi;
     if (Q > Qnc || !g.ok) loi.push({ s: 'DN', kieu: 'cat', mo: `Dầm khung sàn ${f === inp.tang ? "mái" : "tầng " + (f + 1)}: không đủ chịu cắt` }); }
   const cat = (y0, dau, tr) => { let xa = 0; for (const p of dy) if (tr.includes(p.t)) { const d = (p.y - y0) * dau; if (d > 0 && d < inp.L2 / 2 && -p.Mmin > kn1) xa = Math.max(xa, d * 1000); }
     const c2 = o.cat[tr === AB ? 'AB' : 'BC'], w = Math.max(c2.Q * 1e3 / (2 * c2.goi.qsw) + 5 * o.d1, 20 * o.d1); return { xa, w, c2, L: Math.min(tron(Math.max(xa + (xa ? w : 0), c2.Ln / 4), 50), c2.Ln / 2) }; };
@@ -127,9 +136,10 @@ export function congAst(r, b, h, vl, a = 45) {
 }
 export function phuongAnCot(b, h, vl, inp, dd) { const out = []; for (const d of DK) for (let nb = 2; nb <= 5; nb++) for (let nh = 2; nh <= 6; nh++) { const a = inp.cc + dd + d / 2, sb = (b - 2 * a) / (nb - 1), sh = (h - 2 * a) / (nh - 1); if (sb > 300 || sh > 300 || sb < d + 50 || sh < d + 50 || (h > b && nh < nb)) continue; const n = 2 * nb + 2 * (nh - 2), As = n * fA(d), mu = As / (b * h) * 100; if (mu < inp.mumin || mu > 4) continue; out.push({ d, nb, nh, n, As, mu }); } return out.sort((p, q) => p.As - q.As || p.n - q.n); }
 
+const BO = new Map(); // dùng chung biểu đồ tương tác giữa các cột cùng tiết diện
 export function tkCot(kq, k, loai, vl) { // loai 'B' hoặc 'AC'
-  const { inp, sec, sd } = kq, [b, h] = sec[loai === 'B' ? 'CB' : 'CA'], nhom = [], cots = loai === 'B' ? ['B'] : ['A', 'C'], dd = 8, bo = new Map();
-  const lay = p => { const key = `${p.d}-${p.nb}-${p.nh}`; if (!bo.has(key)) bo.set(key, new TuongTac(b, h, luoiCot(b, h, p.nb, p.nh, p.d, inp.cc, dd), p.d, vl)); return bo.get(key); };
+  const { inp, sec, sd } = kq, [b, h] = sec[loai === 'B' ? 'CB' : 'CA'], nhom = [], cots = loai === 'B' ? ['B'] : ['A', 'C'], dd = 8, bo = BO;
+  const lay = p => { const key = `${b}-${h}-${p.d}-${p.nb}-${p.nh}-${vl.Rb}-${vl.Rs}-${vl.Rsc}-${inp.cc}`; if (bo.size > 400) bo.clear(); if (!bo.has(key)) bo.set(key, new TuongTac(b, h, luoiCot(b, h, p.nb, p.nh, p.d, inp.cc, dd), p.d, vl)); return bo.get(key); };
   const pas = phuongAnCot(b, h, vl, inp, dd), loi = [];
   for (let f = 1; f <= sd.nf; f += 2) { const tangs = [f, f + 1].filter(t => t <= sd.nf), nl = [];
     for (const t of tangs) for (const c of cots) { const i = sd.id(`cot${c}${k}`, t), l = sd.Hs[t - 1] * 1000, l0 = inp.mu * l, ds0 = nlCotTH(kq, i), tl = nlCotTH({ ...kq, toHop: [{ hs: { TT: 1 } }] }, i); for (const o of ds0) nl.push({ ...lechTam(o, b, h, l0, vl, l, 0.015, tl[o.vt === 'chan' ? 0 : 1]), l, l0, tang: t, cot: c, tl: tl[o.vt === 'chan' ? 0 : 1] }); }
@@ -160,10 +170,14 @@ export function sanBo(inp) { // tiết diện sơ bộ
 }
 export function thietKe(inp) {
   const vl = vatLieu(inp), sb = sanBo(inp), sec = {}; for (const n of ['DN', 'DD', 'DP', 'CA', 'CB']) sec[n] = [...(inp.tudong ? sb[n] : inp.sec[n])];
-  const nk = []; let kq, dam, cot;
-  for (let lan = 1; lan <= 16; lan++) { kq = phanTich(inp, sec); dam = []; for (let f = 1; f <= inp.tang; f++) dam.push(tkDam(kq, inp.truc, f, vl)); cot = { B: tkCot(kq, inp.truc, 'B', vl), AC: tkCot(kq, inp.truc, 'AC', vl) };
-    const loi = [...dam.flatMap(d => d.loi), ...cot.B.loi, ...cot.AC.loi]; nk.push({ lan, sec: JSON.parse(JSON.stringify(sec)), loi, mu: [cot.AC, cot.B].map(c => Math.max(...c.nhom.map(g => g.p.mu))) });
+  const nk = [], nT = inp.buoc + 1, khac = Array.from({ length: Math.ceil(nT / 2) }, (_, i) => i + 1), dx = k => Math.min(k, nT + 1 - k), chinh = dx(inp.truc); let kq, khungs, doc, loi;
+  const mot = k => { const dam = []; for (let f = 1; f <= inp.tang; f++) dam.push(tkDam(kq, k, f, vl)); return { dam, cot: { B: tkCot(kq, k, 'B', vl), AC: tkCot(kq, k, 'AC', vl) } }; }, loiK = o => [...o.dam.flatMap(d => d.loi), ...o.cot.B.loi, ...o.cot.AC.loi];
+  for (let lan = 1; lan <= 20; lan++) { kq = phanTich(inp, sec); khungs = { [chinh]: mot(chinh) }; loi = loiK(khungs[chinh]); let o = 'khung chọn'; doc = null;
+    if (!loi.length || !inp.tudong) { for (const k of khac) if (k !== chinh) { khungs[k] = mot(k); const l = loiK(khungs[k]).map(x => ({ ...x, mo: `Khung trục ${k}. ${x.mo}` })); loi.push(...l); if (l.length && inp.tudong) break; } }
+    if (!loi.length || !inp.tudong) { doc = tkTuyenAll(kq, vl); loi.push(...doc.flatMap(d => d.loi)); }
+    nk.push({ lan, sec: JSON.parse(JSON.stringify(sec)), loi });
     if (!loi.length || !inp.tudong) break; const can = new Set(loi.map(l => l.s));
-    for (const n of can) { const [b, h] = sec[n]; if (n === 'DN') { if (h < tron(inp.L2 * 1000 / 9, 50)) sec.DN = [b, h + 50]; else if (b < 300) sec.DN = [b === 220 ? 250 : 300, h]; else sec.DN = [b, h + 50]; } else sec[n] = h - b >= 150 ? [b + 50, h] : [b, h + 50]; } }
-  return { inp, vl, sb, sec: kq.sec, kq, dam, cot, nk, loi: nk.at(-1).loi };
+    for (const n of can) { const [b, h] = sec[n]; if (n[0] === 'D') { const L = (n === 'DN' ? inp.L2 : inp.L1) * 1000; if (h < tron(L / (n === 'DP' ? 11 : 9), 50)) sec[n] = [b, h + 50]; else if (b < 300) sec[n] = [b === 220 ? 250 : 300, h]; else sec[n] = [b, h + 50]; } else sec[n] = h - b >= 150 ? [b + 50, h] : [b, h + 50]; } }
+  doc ||= tkTuyenAll(kq, vl);
+  return { inp, vl, sb, sec: kq.sec, kq, dam: khungs[chinh].dam, cot: khungs[chinh].cot, khungs, dx, doc, nk, loi };
 }

@@ -1,7 +1,7 @@
 // Tờ vẽ dùng chung: mọi nét vẽ lưu một lần, xuất được ra SVG (xem, in) và DXF (AutoCAD)
 export const LOP = { // màu SVG, nét (mm), màu ACI, kiểu nét đứt
   BT: ['#1c2a33', 0.35, 7], BTM: ['#7c8a90', 0.18, 8], KHUAT: ['#4d5d66', 0.18, 8, '2 1'], THEP: ['#b3261e', 0.4, 1], DAI: ['#b3261e', 0.13, 1], TRUC: ['#8a6d1f', 0.13, 30, '6 1.2 1.2 1.2'],
-  DIM: ['#44606e', 0.13, 4], CHU: ['#1c2a33', 0.18, 7], KHUNG: ['#1c2a33', 0.5, 7], TAI: ['#1f4e8c', 0.2, 5], TAI2: ['#2f7d5b', 0.2, 3], NEN: ['#dfe6e6', 0, 9], M: ['#b3261e', 0.25, 1], Q: ['#1f4e8c', 0.25, 5], N: ['#2f7d5b', 0.25, 3] };
+  DIM: ['#44606e', 0.13, 4], CHU: ['#1c2a33', 0.18, 7], KHUNG: ['#1c2a33', 0.5, 7], TAI: ['#1f4e8c', 0.2, 5], TAI2: ['#2f7d5b', 0.2, 3], NEN: ['#dfe6e6', 0, 9], TAIM: ['#1f4e8c', 0.1, 5], TAI2M: ['#2f7d5b', 0.1, 3], M: ['#b3261e', 0.25, 1], Q: ['#1f4e8c', 0.25, 5], N: ['#2f7d5b', 0.25, 3] };
 const n = v => Math.round(v * 1000) / 1000, esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export class Sheet {
   constructor(W, H) { this.W = W; this.H = H; this.it = []; this.cl = null; }
@@ -23,7 +23,7 @@ export class Sheet {
       for (const i of g[l]) if (i.k === 'l') L += `M${n(i.p[0])} ${n(H - i.p[1])}L${n(i.p[2])} ${n(H - i.p[3])}`;
       for (const i of g[l]) if (i.k === 'p') s += `<path d="M${i.p.map(p => `${n(p[0])} ${n(H - p[1])}`).join('L')}${i.dong ? 'Z' : ''}"${i.to ? ` fill="${i.to}" fill-opacity="${i.mo}"` : ''}/>`;
       if (L) s += `<path d="${L}"/>`;
-      for (const i of g[l]) { if (i.k === 'c') s += `<circle cx="${n(i.x)}" cy="${n(H - i.y)}" r="${n(i.r)}"${i.dac ? ` fill="${c}"` : ' stroke-dasharray="none"'}/>`; if (i.k === 't') s += `<text x="${n(i.x)}" y="${n(H - i.y)}" font-size="${n(i.h * 1.35)}" text-anchor="${i.a}" fill="${c}" stroke="none"${i.b ? ' font-weight="600"' : ''}${i.i ? ' font-style="italic"' : ''}${i.r ? ` transform="rotate(${-i.r} ${n(i.x)} ${n(H - i.y)})"` : ''}>${esc(i.s)}</text>`; }
+      for (const i of g[l]) { if (i.k === 'c') s += `<circle cx="${n(i.x)}" cy="${n(H - i.y)}" r="${n(i.r)}"${i.dac ? ` fill="${c}"` : ' stroke-dasharray="none"'}/>`; if (i.k === 't') s += `<text x="${n(i.x)}" y="${n(H - i.y)}" font-size="${n(i.h * 1.35)}" text-anchor="${i.a}" fill="${c}" stroke="#fff" stroke-width="${n(i.h * 0.22)}" paint-order="stroke" stroke-dasharray="none"${i.b ? ' font-weight="600"' : ''}${i.i ? ' font-style="italic"' : ''}${i.r ? ` transform="rotate(${-i.r} ${n(i.x)} ${n(H - i.y)})"` : ''}>${esc(i.s)}</text>`; }
       s += '</g>'; }
     return s + '</svg>'; }
   dxf() { const o = [], a = (...x) => o.push(...x), u = s => s.replace(/Ø/g, '%%c').replace(/[^\x20-\x7e]/g, c => '\\U+' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));

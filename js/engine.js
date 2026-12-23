@@ -63,7 +63,7 @@ export function phanTich(inp, sec) {
   for (const m of mem) {
     const p = nodes[m.a], q = nodes[m.b], l = m.len, b = sec[m.s][0] / 1000, h = sec[m.s][1] / 1000, C = m.t === 'C';
     const A = b * h, big = b * h ** 3 / 12 * (!C && m.s !== 'DP' ? inp.kd : 1), sml = h * b ** 3 / 12, Iy = C ? sml : big, Iz = C ? big : sml;
-    const s1 = Math.max(b, h), s2 = Math.min(b, h), J = s1 * s2 ** 3 * (1 / 3 - 0.21 * s2 / s1 * (1 - s2 ** 4 / 12 / s1 ** 4));
+    const s1 = Math.max(b, h), s2 = Math.min(b, h), J = (C ? 1 : inp.kx ?? 0.1) * s1 * s2 ** 3 * (1 / 3 - 0.21 * s2 / s1 * (1 - s2 ** 4 / 12 / s1 ** 4));
     const k = Array.from({ length: 12 }, () => new Float64Array(12)), S = (i, j, v) => { k[i][j] = v; k[j][i] = v; };
     const a = E * A / l, g = G * J / l; S(0, 0, a); S(6, 6, a); S(0, 6, -a); S(3, 3, g); S(9, 9, g); S(3, 9, -g);
     let c = E * Iz / l ** 3; S(1, 1, 12 * c); S(7, 7, 12 * c); S(1, 7, -12 * c); S(1, 5, 6 * c * l); S(1, 11, 6 * c * l); S(5, 7, -6 * c * l); S(7, 11, -6 * c * l); S(5, 5, 4 * c * l * l); S(11, 11, 4 * c * l * l); S(5, 11, 2 * c * l * l);
@@ -163,3 +163,19 @@ export function nlCot(kq, i, tr) { const r = kq.R[tr].r[i];
   return { chan: { N: r[0], My: -r[5], Mx: -r[4], Qy: r[1], Qx: r[2] }, dinh: { N: -r[6], My: r[11], Mx: r[10], Qy: r[1], Qx: r[2] } }; }
 export function nlCotTH(kq, i) { const e = {}; for (const t of ['TT', 'HT', 'HT1', 'HT2', 'GX', 'GY']) e[t] = nlCot(kq, i, t);
   return kq.toHop.flatMap((c, j) => ['chan', 'dinh'].map(v => { const o = { th: j, vt: v }; for (const q of ['N', 'My', 'Mx', 'Qy', 'Qx']) o[q] = ghep(c.hs, t => e[t][v][q]); return o; })); }
+
+// ---------- NỘI LỰC KHÔNG GIAN ----------
+export const TRH = ['TT', 'HT', 'HT1', 'HT2', 'GX', 'GY'];
+export const NL6 = ['N', 'Q1', 'M1', 'Q2', 'M2', 'T'];
+// Sáu thành phần tại x. N: kéo dương. Dầm: 1 = mặt phẳng đứng, 2 = mặt phẳng ngang. Cột: 1 = phương ngang nhà (Y), 2 = phương dọc nhà (X)
+export function nl6(kq, i, tr, x) { const m = kq.sd.mem[i], r = kq.R[tr].r[i];
+  if (m.t === 'D') { const [M, Q] = mqDam(kq, i, tr, x); return [-r[0], Q, M, r[1], -r[5] + r[1] * x, -r[3]]; }
+  return [-(r[0] + (-r[6] - r[0]) * x / m.len), r[1], -r[5] + r[1] * x, r[2], -(r[4] + r[2] * x), -r[3]]; }
+export function nl6Bao(kq, i, x) { const e = {}; for (const t of TRH) e[t] = nl6(kq, i, t, x); const o = { min: Array(6).fill(1e9), max: Array(6).fill(-1e9), thMin: [], thMax: [] };
+  kq.toHop.forEach((c, j) => { for (let q = 0; q < 6; q++) { let s = 0; for (const k in c.hs) s += c.hs[k] * e[k][q]; if (s < o.min[q]) { o.min[q] = s; o.thMin[q] = j; } if (s > o.max[q]) { o.max[q] = s; o.thMax[q] = j; } } }); return o; }
+export const nl6TH = (kq, i, c, x) => { const o = Array(6).fill(0); for (const k in c.hs) nl6(kq, i, k, x).forEach((v, q) => { o[q] += c.hs[k] * v; }); return o; };
+// Tên thanh: loại, sàn hoặc tầng, vị trí theo trục
+export function tenThanh(kq, i) { const m = kq.sd.mem[i], nf = kq.sd.nf, sn = m.f === nf ? 'mái' : `T${m.f + 1}`, g = m.tag.match(/^([A-Za-z]+?)(\d+)$/), n = +g[2];
+  if (m.t === 'C') return { ma: `C${m.truc}${n}-T${m.f}`, mo: `Cột ${m.truc}${n}, tầng ${m.f}`, loai: 'C' };
+  const M = { AB: ['DN', `trục ${n}, nhịp A–B`, `${n}AB`], BH: ['DN', `trục ${n}, B–hành lang`, `${n}BH`], HC: ['DN', `trục ${n}, hành lang–C`, `${n}HC`], At: ['DD', `trục A, nửa đầu ${n}–${n + 1}`, `A${n}a`], Ap: ['DD', `trục A, nửa cuối ${n}–${n + 1}`, `A${n}b`], Bt: ['DD', `trục B, nửa đầu ${n}–${n + 1}`, `B${n}a`], Bp: ['DD', `trục B, nửa cuối ${n}–${n + 1}`, `B${n}b`], C: ['DD', `trục C, ${n}–${n + 1}`, `C${n}`], H: ['DP', `hành lang, ${n}–${n + 1}`, `H${n}`], P: ['DP', `giữa ô ${n}–${n + 1}, A–B`, `P${n}`] }[g[1]];
+  return { ma: `${M[0]}-${M[2]}-${sn}`, mo: `${{ DN: 'Dầm ngang', DD: 'Dầm dọc', DP: 'Dầm phụ' }[M[0]]} ${M[1]}, sàn ${m.f === nf ? 'mái' : 'tầng ' + (m.f + 1)}`, loai: M[0] }; }

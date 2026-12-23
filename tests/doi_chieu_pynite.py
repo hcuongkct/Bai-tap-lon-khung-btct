@@ -11,7 +11,7 @@ def J(b,h):
 for i,e in enumerate(d['mem']):
     b,h=[x/1000 for x in d['sec'][e['s']]]
     big,sml=b*h**3/12,h*b**3/12; s=f"{e['s']}"
-    if s not in m.sections: m.add_section(s,b*h,*((big,sml) if e['t']=='C' else (sml,big)),J(b,h))
+    if s not in m.sections: m.add_section(s,b*h,*((big,sml) if e['t']=='C' else (sml,big)),J(b,h)*(1 if e['t']=='C' else d['kx']))
     m.add_member(f'M{i}',f"N{e['a']}",f"N{e['b']}",'c',s,rotation=0)
 # cot: kiem tra huong truc bang cach dung ngam cung; san cung = thanh giang rat cung
 m.add_section('g',5,1e-10,1e-10,1e-10)
